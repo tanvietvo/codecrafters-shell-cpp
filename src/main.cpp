@@ -11,7 +11,17 @@ int main() {
   {
     std::cout << "$ ";
     std::getline(std::cin, command);
-    if (command.compare("exit") == 0) break;
-    std::cout << command << ": command not found" << std::endl;
+    if (command.compare("exit") == 0)
+      break;
+
+    if (command.substr(0, 4) == "echo")
+    {
+      if (command.length() > 4)
+        std::cout << command.substr(5, command.length()) << std::endl;
+      else
+        std::cout << "" << std::endl;
+    }
+    else
+      std::cout << command << ": command not found" << std::endl;
   }
 }
