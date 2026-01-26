@@ -1,5 +1,23 @@
+#include <cstdlib>
 #include <iostream>
 #include <string>
+#include <sstream>
+#include <unistd.h>
+
+std::string get_path(std::string command)
+{
+  std::string path_env = std::getenv("PATH");
+  std::stringstream ss(path_env);
+  std::string path;
+
+  while (std::getline(ss, path, ':'))
+  {
+    std::string full_path = path + "/" + command;
+    if (access(full_path.c_str(), X_OK) == 0)
+      return full_path;
+  }
+  return "";
+}
 
 int main() {
   // Flush after every std::cout / std:cerr
@@ -27,7 +45,13 @@ int main() {
       if (arg == "echo" || arg == "exit" || arg == "type")
         std::cout << arg << " is a shell builtin" << std::endl;
       else
-        std::cout << arg << ": not found" << std::endl;
+      {
+        std::string path = get_path(arg);
+        if (path.empty())
+          std::cout << arg << ": not found" << std::endl;
+        else
+          std::cout << arg << " is " << path << std::endl;
+      }
     }
     else
       std::cout << command << ": command not found" << std::endl;
