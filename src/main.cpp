@@ -1,5 +1,4 @@
 #include <cstdlib>
-#include <filesystem>
 #include <iostream>
 #include <string>
 #include <sstream>
@@ -8,6 +7,7 @@
 #include <sys/wait.h>
 #include <vector>
 #include <limits.h>
+#include <sys/stat.h>
 
 std::string get_path(std::string command)
 {
@@ -60,10 +60,12 @@ int main() {
 
     if (cmd == "cd")
     {
-      if (!std::filesystem::is_directory(tokens[1]))
-      {
+      struct stat st;
+      const char* dir = tokens[1].c_str();
+      if (stat(dir, &st) == 0 && S_ISDIR(st.st_mode))
+        chdir(dir);
+      else
         std::cout << "cd: " << tokens[1] << ": No such file or directory" << std::endl;
-      }
     }
     else if (cmd == "pwd")
     {
