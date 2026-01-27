@@ -74,7 +74,7 @@ int main() {
     else if (cmd == "type")
     {
       std::string arg = tokens[1];
-      if (arg == "echo" || arg == "exit" || arg == "type")
+      if (arg == "echo" || arg == "exit" || arg == "type" || arg == "pwd")
         std::cout << arg << " is a shell builtin" << std::endl;
       else
       {
