@@ -61,9 +61,9 @@ int main() {
     {
       char cwd[PATH_MAX];
       if (getcwd(cwd, sizeof(cwd)) != nullptr)
-          std::cout << cwd << std::endl;
+        std::cout << cwd << std::endl;
       else
-          perror("getcwd");
+        perror("getcwd");
     }
     else if (cmd == "echo")
     {
