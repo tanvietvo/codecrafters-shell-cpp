@@ -6,6 +6,7 @@
 #include <unistd.h>
 #include <sys/wait.h>
 #include <vector>
+#include <limits.h>
 
 std::string get_path(std::string command)
 {
@@ -56,7 +57,15 @@ int main() {
     if (cmd == "exit")
       break;
 
-    if (cmd == "echo")
+    if (cmd == "pwd")
+    {
+      char cwd[PATH_MAX];
+      if (getcwd(cwd, sizeof(cwd)) != nullptr)
+          std::cout << cwd << std::endl;
+      else
+          perror("getcwd");
+    }
+    else if (cmd == "echo")
     {
       for (size_t item = 1; item < tokens.size(); item++)
         std::cout << tokens[item] << " ";
