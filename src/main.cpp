@@ -1,4 +1,5 @@
 #include <cstdlib>
+#include <filesystem>
 #include <iostream>
 #include <string>
 #include <sstream>
@@ -57,7 +58,14 @@ int main() {
     if (cmd == "exit")
       break;
 
-    if (cmd == "pwd")
+    if (cmd == "cd")
+    {
+      if (!std::filesystem::is_directory(tokens[1]))
+      {
+        std::cout << "cd: " << tokens[1] << ": No such file or directory" << std::endl;
+      }
+    }
+    else if (cmd == "pwd")
     {
       char cwd[PATH_MAX];
       if (getcwd(cwd, sizeof(cwd)) != nullptr)
@@ -74,7 +82,7 @@ int main() {
     else if (cmd == "type")
     {
       std::string arg = tokens[1];
-      if (arg == "echo" || arg == "exit" || arg == "type" || arg == "pwd")
+      if (arg == "echo" || arg == "exit" || arg == "type" || arg == "pwd" || arg == "cd")
         std::cout << arg << " is a shell builtin" << std::endl;
       else
       {
