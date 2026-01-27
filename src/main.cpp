@@ -1,4 +1,5 @@
 #include <cstdlib>
+#include <filesystem>
 #include <iostream>
 #include <string>
 #include <sstream>
@@ -60,12 +61,19 @@ int main() {
 
     if (cmd == "cd")
     {
-      struct stat st;
-      const char* dir = tokens[1].c_str();
-      if (stat(dir, &st) == 0 && S_ISDIR(st.st_mode))
-        chdir(dir);
+      std::string dir = (tokens[1] == "~") ? std::getenv("HOME") : tokens[1];
+      if (std::filesystem::exists(dir))
+        std::filesystem::current_path(dir);
       else
-        std::cout << "cd: " << tokens[1] << ": No such file or directory" << std::endl;
+        std::cout << "cd: " << dir << ": No such file or directory" << std::endl;
+      
+        // struct stat st;
+        // const char* dir = tokens[1].c_str();
+        // if (stat(dir, &st) == 0 && S_ISDIR(st.st_mode))
+        //   chdir(dir);
+        // else
+        //   std::cout << "cd: " << tokens[1] << ": No such file or directory" << std::endl;
+      
     }
     else if (cmd == "pwd")
     {
