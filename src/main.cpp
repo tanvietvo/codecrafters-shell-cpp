@@ -2,11 +2,17 @@
 #include <iostream>
 #include <string>
 #include <sstream>
+#include <sys/types.h>
 #include <unistd.h>
+#include <sys/wait.h>
+#include <vector>
 
 std::string get_path(std::string command)
 {
   std::string path_env = std::getenv("PATH");
+  if (path_env.empty())
+    return "";
+
   std::stringstream ss(path_env);
   std::string path;
 
@@ -29,19 +35,36 @@ int main() {
   {
     std::cout << "$ ";
 
-    std::getline(std::cin, command);
-
-    if (command == "exit")
+    if (!std::getline(std::cin, command))
       break;
 
-    auto pos = command.find(' ');
-    std::string cmd = command.substr(0, pos);
-    std::string arg = command.substr(pos + 1, command.length());
+    if (command.empty())
+      continue;
+
+    std::stringstream ss(command);
+    std::vector<std::string> tokens;
+    std::string token;
+
+    while (ss >> token)
+      tokens.push_back(token);
+
+    if (tokens.empty())
+      continue;
+
+    std::string cmd = tokens[0];
+
+    if (cmd == "exit")
+      break;
 
     if (cmd == "echo")
-      std::cout << arg << std::endl;
+    {
+      for (size_t item = 1; item < tokens.size(); item++)
+        std::cout << tokens[item] << " ";
+      std::cout << std::endl;
+    }
     else if (cmd == "type")
     {
+      std::string arg = tokens[1];
       if (arg == "echo" || arg == "exit" || arg == "type")
         std::cout << arg << " is a shell builtin" << std::endl;
       else
@@ -54,6 +77,34 @@ int main() {
       }
     }
     else
-      std::cout << command << ": command not found" << std::endl;
+    {
+      std::string path = get_path(cmd);
+      if (path.empty())
+        std::cout << cmd << ": command not found" << std::endl;
+      else
+      {
+        pid_t pid = fork();
+        if (pid == 0)
+        {
+          //Child process
+          std::vector<char*> argv;
+          for (auto& s : tokens)
+              argv.push_back(const_cast<char*>(s.c_str()));
+          argv.push_back(nullptr);
+
+          execv(path.c_str(), argv.data());
+          perror("execv");
+          exit(1);
+        }
+        else if (pid > 0)
+        {
+          //Parent process
+          int status;
+          waitpid(pid, &status, 0);
+        }
+        else
+          perror("fork");
+      }
+    }
   }
 }
