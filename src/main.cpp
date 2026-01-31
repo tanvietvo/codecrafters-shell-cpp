@@ -28,6 +28,47 @@ std::string get_path(std::string command)
   return "";
 }
 
+std::vector<std::string> split_quote(const std::string& str)
+{
+  std::vector<std::string> args;
+  std::string current;
+
+  bool in_squote = false;
+  bool in_dquote = false;
+  bool has_content = false;
+
+  for (char c : str)
+  {
+    if (c == '\'' && !in_dquote)
+    {
+      in_squote = !in_squote;
+      has_content = true;
+    }
+    else if (c == '\"' && !in_squote)
+    {
+      in_dquote = !in_dquote;
+      has_content = true;
+    }
+    else if (std::isspace(c) && !in_squote && !in_dquote)
+    {
+      if (has_content || !current.empty())
+      {
+        args.push_back(current);
+        current = "";
+        has_content = false;
+      }
+    }
+    else
+    {
+      current += c;
+      has_content = true;
+    }
+  }
+  if (has_content || !current.empty())
+    args.push_back(current);
+  return args;
+}
+
 int main() {
   // Flush after every std::cout / std:cerr
   std::cout << std::unitbuf;
@@ -44,12 +85,8 @@ int main() {
     if (command.empty())
       continue;
 
-    std::stringstream ss(command);
-    std::vector<std::string> tokens;
+    std::vector<std::string> tokens = split_quote(command);
     std::string token;
-
-    while (ss >> token)
-      tokens.push_back(token);
 
     if (tokens.empty())
       continue;
