@@ -7,7 +7,7 @@
 #include <unistd.h>
 #include <sys/wait.h>
 #include <vector>
-#include <limits.h>
+#include <climits>
 #include <sys/stat.h>
 
 std::string get_path(std::string command)
@@ -36,10 +36,34 @@ std::vector<std::string> split_quote(const std::string& str)
   bool in_squote = false;
   bool in_dquote = false;
   bool has_content = false;
+  bool escaped = false;
 
-  for (char c : str)
+  for (size_t i = 0; i < str.length(); i++)
   {
-    if (c == '\'' && !in_dquote)
+    char c = str[i];
+
+    if (escaped)
+    {
+      current += c;
+      escaped = false;
+      has_content = true;
+      continue;
+    }
+
+    if (c == '\\' && !in_squote)
+    {
+      if (in_dquote)
+      {
+        char next = (i + 1 < str.length()) ? str[i + 1] : '\0';
+        if (next == '\"' || next == '\\' || next == '$' || next == '\n')
+          escaped = true;
+        else
+          current += c;
+      }
+      else
+        escaped = true;
+    }
+    else if (c == '\'' && !in_dquote)
     {
       in_squote = !in_squote;
       has_content = true;
@@ -73,7 +97,7 @@ int main() {
   // Flush after every std::cout / std:cerr
   std::cout << std::unitbuf;
   std::cerr << std::unitbuf;
-  
+
   std::string command;
   while(1)
   {
@@ -103,14 +127,14 @@ int main() {
         std::filesystem::current_path(dir);
       else
         std::cout << "cd: " << dir << ": No such file or directory" << std::endl;
-      
+
         // struct stat st;
         // const char* dir = tokens[1].c_str();
         // if (stat(dir, &st) == 0 && S_ISDIR(st.st_mode))
         //   chdir(dir);
         // else
         //   std::cout << "cd: " << tokens[1] << ": No such file or directory" << std::endl;
-      
+
     }
     else if (cmd == "pwd")
     {
