@@ -102,7 +102,7 @@ void execute_redirection(std::vector<char*> args, const char* file_name, int tar
 {
   pid_t pid = fork();
   if (pid == -1)
-    throw std::runtime_error("[ERROR] Fork failed");
+    throw std::runtime_error("[ERROR] Fork");
   if (pid == 0)
   {
     //Child process
@@ -112,19 +112,19 @@ void execute_redirection(std::vector<char*> args, const char* file_name, int tar
     int fd = open(file_name, flags, 0644);
     if (fd < 0)
     {
-      std::cerr << "[ERROR] Open failed" << std::endl;
+      std::cerr << "[ERROR] Open" << std::endl;
       return;
     }
 
     if (dup2(fd, target_fd) < 0)
     {
-      std::cerr << "[ERROR] STD file failed" << std::endl;
+      std::cerr << "[ERROR] STD file" << std::endl;
       return;
     }
 
     close(fd);
     execvp(args[0], args.data());
-    std::cerr << "[ERROR] Execvp failed" << std::endl;
+    std::cerr << "[ERROR] Execvp" << std::endl;
     return;
   }
   else
@@ -254,15 +254,15 @@ int main() {
     else if (cmd == "history")
     {
       const char* history_path = tokens.size() >= 3 ? tokens[2].c_str() : ".shell_history";
+      HISTORY_STATE* state = history_get_history_state();
+      
       if (tokens.size() == 1)
       {
-        HISTORY_STATE* state = history_get_history_state();
         if (state && state->entries)
         {
           for (size_t i = 0; i < state->length; i++)
             std::cout << i + 1 << "  " << state->entries[i]->line << std::endl;
         }
-        free(state);
       }
       else if (tokens.size() >= 2)
       {
@@ -278,16 +278,20 @@ int main() {
           if (write_history(history_path) != 0)
             std::cerr << "[ERROR] Write history file." << std::endl;
         }
+        else if (flag == "-a")
+        {
+          if (append_history(state->length, history_path) != 0)
+            std::cerr << "[ERROR] Append history file." << std::endl;
+        }
         else
         {
           int n = std::atoi(tokens[1].c_str());
-          HISTORY_STATE *state = history_get_history_state();
           int start = (state->length > n) ? state->length - n : 0;
           for (int i = start; i < state->length; i++)
             std::cout << i + history_base << "  " << state->entries[i]->line << std::endl;
-          free(state);
         }
       }
+      free(state);
     }
     else
     {
@@ -306,7 +310,7 @@ int main() {
           argv.push_back(nullptr);
 
           execv(path.c_str(), argv.data());
-          std::cerr << "[ERROR] Execv failed" << std::endl;
+          std::cerr << "[ERROR] Execv" << std::endl;
           exit(1);
         }
         else if (pid > 0)
@@ -316,7 +320,7 @@ int main() {
           waitpid(pid, &status, 0);
         }
         else
-          std::cerr << "[ERROR] Fork failed" << std::endl;
+          std::cerr << "[ERROR] Fork" << std::endl;
       }
     }
   }
