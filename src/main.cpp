@@ -1,7 +1,6 @@
 #include <cstddef>
 #include <cstdlib>
 #include <filesystem>
-#include <fstream>
 #include <iostream>
 #include <stdexcept>
 #include <string>
@@ -113,7 +112,7 @@ void execute_redirection(std::vector<char*> args, const char* file_name, int tar
     {
       std::cerr << "[ERROR] Open failed" << std::endl;
       return;
-    }       
+    }
 
     if (dup2(fd, target_fd) < 0)
     {
@@ -250,8 +249,16 @@ int main() {
     }
     else if (cmd == "history")
     {
-      for (size_t i = 0; i < history.size(); i++)
-        std::cout << i + 1 << "  " << history[i] << std::endl;
+      if (tokens.size() == 1)
+      {
+        for (size_t i = 0; i < history.size(); i++)
+          std::cout << i + 1 << "  " << history[i] << std::endl;
+      }
+      else if (tokens.size() == 2)
+      {
+        for (int i = (history.size() - atoi(tokens[1].c_str())); i < history.size(); i++)
+          std::cout << i + 1 << "  " << history[i] << std::endl;
+      }
     }
     else
     {
