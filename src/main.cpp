@@ -1,7 +1,6 @@
 #include <cstddef>
 #include <cstdlib>
 #include <filesystem>
-#include <fstream>
 #include <iostream>
 #include <stdexcept>
 #include <string>
@@ -137,8 +136,6 @@ int main() {
   std::cout << std::unitbuf;
   std::cerr << std::unitbuf;
 
-  std::vector<std::string> history;
-
   char* input;
   while(true)
   {
@@ -148,13 +145,14 @@ int main() {
     if (!input)
       break;
 
+    if (*input)
+      add_history(input);
+
     std::string command(input);
+    free(input);
 
     if (command.empty())
       continue;
-
-    add_history(input);
-    history.push_back(command);
 
     std::vector<std::string> tokens = split_quote(command);
     std::string token;
@@ -258,8 +256,13 @@ int main() {
       const char* history_path = tokens.size() >= 3 ? tokens[2].c_str() : ".shell_history";
       if (tokens.size() == 1)
       {
-        for (size_t i = 0; i < history.size(); i++)
-          std::cout << i + 1 << "  " << history[i] << std::endl;
+        HISTORY_STATE* state = history_get_history_state();
+        if (state && state->entries)
+        {
+          for (size_t i = 0; i < state->length; i++)
+            std::cout << i + 1 << "  " << state->entries[i]->line << std::endl;
+        }
+        free(state);
       }
       else if (tokens.size() >= 2)
       {
@@ -268,22 +271,21 @@ int main() {
         if (flag == "-r")
         {
           if (read_history(history_path) != 0)
-            std::cerr << "Error reading history file." << std::endl;
-        } 
+            std::cerr << "[ERROR] Read history file." << std::endl;
+        }
         else if (flag == "-w")
         {
           if (write_history(history_path) != 0)
-            std::cerr << "Error writing history file." << std::endl;
+            std::cerr << "[ERROR] Write history file." << std::endl;
         }
         else
         {
-          int n = std::atoi(flag.c_str());
-          if (n > 0)
-          {
-            int start = (history.size() > (size_t)n) ? history.size() - n : 0;
-            for (size_t i = start; i < history.size(); i++)
-              std::cout << i + 1 << "  " << history[i] << std::endl;
-          }
+          int n = std::atoi(tokens[1].c_str());
+          HISTORY_STATE *state = history_get_history_state();
+          int start = (state->length > n) ? state->length - n : 0;
+          for (int i = start; i < state->length; i++)
+            std::cout << i + history_base << "  " << state->entries[i]->line << std::endl;
+          free(state);
         }
       }
     }
