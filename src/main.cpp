@@ -96,7 +96,7 @@ std::vector<std::string> split_quote(const std::string& str)
   return args;
 }
 
-void execute_redirection(std::vector<char*> args, const char* file_name, int target_fd)
+void execute_redirection(std::vector<char*> args, const char* file_name, int target_fd, bool is_append)
 {
   pid_t pid = fork();
   if (pid == -1)
@@ -104,7 +104,14 @@ void execute_redirection(std::vector<char*> args, const char* file_name, int tar
   if (pid == 0)
   {
     //Child process
-    int fd = open(file_name, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    int flags = O_WRONLY | O_CREAT;
+    // if (is_append)
+    //   flags |= O_APPEND;
+    // else
+    //   flags |= O_TRUNC;
+    flags |= is_append ? O_APPEND : O_TRUNC;
+
+    int fd = open(file_name, flags, 0644);
     if (fd < 0)
     {
       std::cerr << "[ERROR] Open failed" << std::endl;
@@ -150,18 +157,35 @@ int main() {
 
     int redirect_idx = -1;
     int target_fd = STDOUT_FILENO;
+    bool is_append = false;
     for (size_t i = 0; i < tokens.size(); i++)
     {
       if (tokens[i] == ">" || tokens[i] == "1>")
       {
         redirect_idx = i;
         target_fd = STDOUT_FILENO;
+        is_append = false;
+        break;
+      }
+      else if (tokens[i] == ">>" || tokens[i] == "1>>")
+      {
+        redirect_idx = i;
+        target_fd = STDOUT_FILENO;
+        is_append = true;
         break;
       }
       else if (tokens[i] == "2>")
       {
         redirect_idx = i;
         target_fd = STDERR_FILENO;
+        is_append = false;
+        break;
+      }
+      else if (tokens[i] == "2>>")
+      {
+        redirect_idx = i;
+        target_fd = STDERR_FILENO;
+        is_append = true;
         break;
       }
     }
@@ -175,7 +199,7 @@ int main() {
         argv.push_back(const_cast<char*>(tokens[i].c_str()));
       argv.push_back(nullptr);
 
-      execute_redirection(argv, file_name.c_str(), target_fd);
+      execute_redirection(argv, file_name.c_str(), target_fd, is_append);
       continue;
     }
 
