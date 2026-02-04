@@ -1,6 +1,8 @@
+#include <cstddef>
 #include <cstdlib>
 #include <filesystem>
 #include <iostream>
+#include <stdexcept>
 #include <string>
 #include <sstream>
 #include <sys/types.h>
@@ -9,6 +11,7 @@
 #include <vector>
 #include <climits>
 #include <sys/stat.h>
+#include <fcntl.h>
 
 std::string get_path(std::string command)
 {
@@ -93,6 +96,38 @@ std::vector<std::string> split_quote(const std::string& str)
   return args;
 }
 
+void execute_redirection(std::vector<char*> args, const char* file_name)
+{
+  pid_t pid = fork();
+  if (pid == -1)
+    throw std::runtime_error("[ERROR] Fork failed");
+  if (pid == 0)
+  {
+    //Child process
+    int fd = open(file_name, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    if (fd < 0)
+    {
+      std::cerr << "[ERROR] Open failed" << std::endl;
+      return;
+    }       
+
+    if (dup2(fd, STDOUT_FILENO) < 0)
+    {
+      std::cerr << "[ERROR] STD file failed" << std::endl;
+      return;
+    }
+
+    close(fd);
+
+    execvp(args[0], args.data());
+
+    std::cerr << "[ERROR] Execvp failed" << std::endl;
+    return;
+  }
+  else
+    wait(NULL);
+}
+
 int main() {
   // Flush after every std::cout / std:cerr
   std::cout << std::unitbuf;
@@ -115,6 +150,29 @@ int main() {
     if (tokens.empty())
       continue;
 
+    int redirect_idx = -1;
+    for (size_t i = 0; i < tokens.size(); i++)
+    {
+      if (tokens[i] == ">" || tokens[i] == "1>")
+      {
+        redirect_idx = i;
+        break;
+      }
+    }
+
+    if (redirect_idx != -1 && redirect_idx + 1 < tokens.size())
+    {
+      std::string file_name = tokens[redirect_idx + 1];
+      std::vector<char*> argv;
+
+      for (int i = 0; i < redirect_idx; ++i)
+        argv.push_back(const_cast<char*>(tokens[i].c_str()));
+      argv.push_back(nullptr);
+
+      execute_redirection(argv, file_name.c_str());
+      continue;
+    }
+
     std::string cmd = tokens[0];
 
     if (cmd == "exit")
@@ -127,14 +185,6 @@ int main() {
         std::filesystem::current_path(dir);
       else
         std::cout << "cd: " << dir << ": No such file or directory" << std::endl;
-
-        // struct stat st;
-        // const char* dir = tokens[1].c_str();
-        // if (stat(dir, &st) == 0 && S_ISDIR(st.st_mode))
-        //   chdir(dir);
-        // else
-        //   std::cout << "cd: " << tokens[1] << ": No such file or directory" << std::endl;
-
     }
     else if (cmd == "pwd")
     {
@@ -181,7 +231,7 @@ int main() {
           argv.push_back(nullptr);
 
           execv(path.c_str(), argv.data());
-          perror("execv");
+          std::cerr << "[ERROR] Execv failed" << std::endl;
           exit(1);
         }
         else if (pid > 0)
@@ -191,7 +241,7 @@ int main() {
           waitpid(pid, &status, 0);
         }
         else
-          perror("fork");
+          std::cerr << "[ERROR] Fork failed" << std::endl;
       }
     }
   }
