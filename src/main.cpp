@@ -149,7 +149,6 @@ int main() {
       break;
 
     std::string command(input);
-    free(input);
 
     if (command.empty())
       continue;
@@ -256,7 +255,7 @@ int main() {
     }
     else if (cmd == "history")
     {
-      std::string history_file = tokens.size() >= 3 ? tokens[2] : "shell_history";
+      const char* history_path = tokens.size() >= 3 ? tokens[2].c_str() : ".shell_history";
       if (tokens.size() == 1)
       {
         for (size_t i = 0; i < history.size(); i++)
@@ -266,34 +265,15 @@ int main() {
       {
         std::string flag = tokens[1];
 
-        if (flag == "-r") {
-          std::ifstream rf(history_file);
-          if (rf.is_open())
-          {
-            std::string line;
-            while (std::getline(rf, line))
-            {
-              if (!line.empty())
-              {
-                history.push_back(line);
-                add_history(line.c_str()); 
-              }
-            }
-            rf.close();
-          }
-          else
-            std::cerr << "history: " << history_file << ": No such file or directory" << std::endl;
+        if (flag == "-r")
+        {
+          if (read_history(history_path) != 0)
+            std::cerr << "Error reading history file." << std::endl;
         } 
-        else if (flag == "-w") {
-          std::ofstream wf(history_file);
-          if (wf.is_open())
-          {
-            for (const auto& entry : history)
-              wf << entry << "\n";
-            wf.close();
-          }
-          else
-            std::cerr << "history: " << history_file << ": Cannot write to file" << std::endl;
+        else if (flag == "-w")
+        {
+          if (write_history(history_path) != 0)
+            std::cerr << "Error writing history file." << std::endl;
         }
         else
         {
