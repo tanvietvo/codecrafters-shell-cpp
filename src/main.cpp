@@ -96,7 +96,7 @@ std::vector<std::string> split_quote(const std::string& str)
   return args;
 }
 
-void execute_redirection(std::vector<char*> args, const char* file_name)
+void execute_redirection(std::vector<char*> args, const char* file_name, int target_fd)
 {
   pid_t pid = fork();
   if (pid == -1)
@@ -111,16 +111,14 @@ void execute_redirection(std::vector<char*> args, const char* file_name)
       return;
     }       
 
-    if (dup2(fd, STDOUT_FILENO) < 0)
+    if (dup2(fd, target_fd) < 0)
     {
       std::cerr << "[ERROR] STD file failed" << std::endl;
       return;
     }
 
     close(fd);
-
     execvp(args[0], args.data());
-
     std::cerr << "[ERROR] Execvp failed" << std::endl;
     return;
   }
@@ -151,11 +149,19 @@ int main() {
       continue;
 
     int redirect_idx = -1;
+    int target_fd = STDOUT_FILENO;
     for (size_t i = 0; i < tokens.size(); i++)
     {
       if (tokens[i] == ">" || tokens[i] == "1>")
       {
         redirect_idx = i;
+        target_fd = STDOUT_FILENO;
+        break;
+      }
+      else if (tokens[i] == "2>")
+      {
+        redirect_idx = i;
+        target_fd = STDERR_FILENO;
         break;
       }
     }
@@ -169,7 +175,7 @@ int main() {
         argv.push_back(const_cast<char*>(tokens[i].c_str()));
       argv.push_back(nullptr);
 
-      execute_redirection(argv, file_name.c_str());
+      execute_redirection(argv, file_name.c_str(), target_fd);
       continue;
     }
 
