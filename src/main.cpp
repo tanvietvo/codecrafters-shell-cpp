@@ -1,6 +1,7 @@
 #include <cstddef>
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <stdexcept>
 #include <string>
@@ -105,10 +106,6 @@ void execute_redirection(std::vector<char*> args, const char* file_name, int tar
   {
     //Child process
     int flags = O_WRONLY | O_CREAT;
-    // if (is_append)
-    //   flags |= O_APPEND;
-    // else
-    //   flags |= O_TRUNC;
     flags |= is_append ? O_APPEND : O_TRUNC;
 
     int fd = open(file_name, flags, 0644);
@@ -138,6 +135,8 @@ int main() {
   std::cout << std::unitbuf;
   std::cerr << std::unitbuf;
 
+  std::vector<std::string> history;
+
   std::string command;
   while(1)
   {
@@ -148,6 +147,9 @@ int main() {
 
     if (command.empty())
       continue;
+
+    //if (history.empty() || command != history.back())
+    history.push_back(command);
 
     std::vector<std::string> tokens = split_quote(command);
     std::string token;
@@ -206,7 +208,9 @@ int main() {
     std::string cmd = tokens[0];
 
     if (cmd == "exit")
+    {
       break;
+    }
 
     if (cmd == "cd")
     {
@@ -233,7 +237,7 @@ int main() {
     else if (cmd == "type")
     {
       std::string arg = tokens[1];
-      if (arg == "echo" || arg == "exit" || arg == "type" || arg == "pwd" || arg == "cd")
+      if (arg == "echo" || arg == "exit" || arg == "type" || arg == "pwd" || arg == "cd" || arg == "history")
         std::cout << arg << " is a shell builtin" << std::endl;
       else
       {
@@ -243,6 +247,11 @@ int main() {
         else
           std::cout << arg << " is " << path << std::endl;
       }
+    }
+    else if (cmd == "history")
+    {
+      for (size_t i = 0; i < history.size(); i++)
+        std::cout << i + 1 << "  " << history[i] << std::endl;
     }
     else
     {
