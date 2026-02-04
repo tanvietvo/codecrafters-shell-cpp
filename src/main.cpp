@@ -255,6 +255,7 @@ int main() {
     {
       const char* history_path = tokens.size() >= 3 ? tokens[2].c_str() : ".shell_history";
       HISTORY_STATE* state = history_get_history_state();
+      static int last = 0;
       
       if (tokens.size() == 1)
       {
@@ -280,8 +281,9 @@ int main() {
         }
         else if (flag == "-a")
         {
-          if (append_history(state->length, history_path) != 0)
+          if (append_history(state->length - last, history_path) != 0)
             std::cerr << "[ERROR] Append history file." << std::endl;
+          last = state->length;
         }
         else
         {
