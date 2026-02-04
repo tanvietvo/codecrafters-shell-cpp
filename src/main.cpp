@@ -1,6 +1,7 @@
 #include <cstddef>
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <stdexcept>
 #include <string>
@@ -148,12 +149,10 @@ int main() {
       break;
 
     std::string command(input);
+    free(input);
 
     if (command.empty())
-    {
-      free(input);
       continue;
-    }
 
     add_history(input);
     history.push_back(command);
@@ -257,15 +256,55 @@ int main() {
     }
     else if (cmd == "history")
     {
+      std::string history_file = tokens.size() >= 3 ? tokens[2] : "shell_history";
       if (tokens.size() == 1)
       {
         for (size_t i = 0; i < history.size(); i++)
           std::cout << i + 1 << "  " << history[i] << std::endl;
       }
-      else if (tokens.size() == 2)
+      else if (tokens.size() >= 2)
       {
-        for (int i = (history.size() - atoi(tokens[1].c_str())); i < history.size(); i++)
-          std::cout << i + 1 << "  " << history[i] << std::endl;
+        std::string flag = tokens[1];
+
+        if (flag == "-r") {
+          std::ifstream rf(history_file);
+          if (rf.is_open())
+          {
+            std::string line;
+            while (std::getline(rf, line))
+            {
+              if (!line.empty())
+              {
+                history.push_back(line);
+                add_history(line.c_str()); 
+              }
+            }
+            rf.close();
+          }
+          else
+            std::cerr << "history: " << history_file << ": No such file or directory" << std::endl;
+        } 
+        else if (flag == "-w") {
+          std::ofstream wf(history_file);
+          if (wf.is_open())
+          {
+            for (const auto& entry : history)
+              wf << entry << "\n";
+            wf.close();
+          }
+          else
+            std::cerr << "history: " << history_file << ": Cannot write to file" << std::endl;
+        }
+        else
+        {
+          int n = std::atoi(flag.c_str());
+          if (n > 0)
+          {
+            int start = (history.size() > (size_t)n) ? history.size() - n : 0;
+            for (size_t i = start; i < history.size(); i++)
+              std::cout << i + 1 << "  " << history[i] << std::endl;
+          }
+        }
       }
     }
     else
@@ -298,7 +337,6 @@ int main() {
           std::cerr << "[ERROR] Fork failed" << std::endl;
       }
     }
-    free(input);
   }
   return 0;
 }
