@@ -12,6 +12,8 @@
 #include <climits>
 #include <sys/stat.h>
 #include <fcntl.h>
+#include <readline/readline.h>
+#include <readline/history.h>
 
 std::string get_path(std::string command)
 {
@@ -136,18 +138,24 @@ int main() {
 
   std::vector<std::string> history;
 
-  std::string command;
-  while(1)
+  char* input;
+  while(true)
   {
-    std::cout << "$ ";
+    input = readline("$ ");
 
-    if (!std::getline(std::cin, command))
+    // Check for EOF (Ctrl+D)
+    if (!input)
       break;
 
-    if (command.empty())
-      continue;
+    std::string command(input);
 
-    //if (history.empty() || command != history.back())
+    if (command.empty())
+    {
+      free(input);
+      continue;
+    }
+
+    add_history(input);
     history.push_back(command);
 
     std::vector<std::string> tokens = split_quote(command);
@@ -290,5 +298,7 @@ int main() {
           std::cerr << "[ERROR] Fork failed" << std::endl;
       }
     }
+    free(input);
   }
+  return 0;
 }
