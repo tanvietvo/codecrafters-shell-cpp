@@ -132,6 +132,12 @@ void execute_redirection(std::vector<char*> args, const char* file_name, int tar
 }
 
 int main() {
+  const char* history_file_env = std::getenv("HISTFILE");
+  std::string history_path = history_file_env ? history_file_env : ".shell_history";
+
+  if (!history_path.empty())
+    read_history(history_path.c_str());
+
   // Flush after every std::cout / std:cerr
   std::cout << std::unitbuf;
   std::cerr << std::unitbuf;
@@ -212,6 +218,8 @@ int main() {
 
     if (cmd == "exit")
     {
+      if (!history_path.empty())
+        write_history(history_path.c_str());
       break;
     }
 
@@ -326,5 +334,6 @@ int main() {
       }
     }
   }
+  write_history(history_path.c_str());
   return 0;
 }
