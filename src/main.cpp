@@ -1,5 +1,7 @@
+#include <algorithm>
 #include <cstddef>
 #include <cstdlib>
+#include <cstring>
 #include <filesystem>
 #include <iostream>
 #include <stdexcept>
@@ -14,6 +16,8 @@
 #include <fcntl.h>
 #include <readline/readline.h>
 #include <readline/history.h>
+#include <dirent.h>
+
 
 std::string get_path(std::string command)
 {
@@ -131,6 +135,87 @@ void execute_redirection(std::vector<char*> args, const char* file_name, int tar
     wait(NULL);
 }
 
+std::vector<std::string> builtins = {
+    "exit",
+    "cd",
+    "pwd",
+    "echo",
+    "type",
+    "history"
+};
+
+char* command_generator (const char* text, int state)
+{
+  static std::vector<std::string> matches;
+  static size_t match_index;
+
+  if (state == 0)
+  {
+    matches.clear();
+    match_index = 0;
+    std::string prefix(text);
+    size_t len = prefix.length();
+
+    for (const auto& b : builtins)
+    {
+      if (b.compare(0, len, prefix) == 0)
+        matches.push_back(b);
+    }
+
+    const char* path_env_ptr = std::getenv("PATH");
+    if (!path_env_ptr)
+      path_env_ptr = "";
+
+    if (path_env_ptr)
+    {
+      std::string path_env(path_env_ptr);
+      std::stringstream ss(path_env);
+      std::string dir_path;
+
+      while (std::getline(ss, dir_path, ':'))
+      {
+        if (dir_path.empty())
+          continue;
+
+        DIR* dir = opendir(dir_path.c_str());
+        if (!dir)
+          continue;
+
+        struct dirent* entry;
+        while ((entry = readdir(dir)) != nullptr)
+        {
+          if (entry->d_name[0] == '.')
+            continue;
+
+          if (strncmp(entry->d_name, text, len) == 0)
+          {
+            std::string full_path = dir_path + "/" + entry->d_name;
+
+            struct stat st;
+            if (stat(full_path.c_str(), &st) == 0 && st.st_mode & S_IXUSR)
+              matches.push_back(entry->d_name);
+          }
+        }
+        closedir(dir);
+      }
+    }
+
+    std::sort(matches.begin(), matches.end());
+    matches.erase(std::unique(matches.begin(), matches.end()), matches.end());
+  }
+  
+  if (match_index < matches.size())
+    return strdup(matches[match_index++].c_str());
+  return nullptr;
+}
+
+char** command_completetion(const char* text, int start, int end)
+{
+  if (start == 0)
+    return rl_completion_matches(text, command_generator);
+  return nullptr;
+}
+
 int main() {
   const char* history_file_env = std::getenv("HISTFILE");
   std::string history_path = history_file_env ? history_file_env : ".shell_history";
@@ -138,14 +223,16 @@ int main() {
   if (!history_path.empty())
     read_history(history_path.c_str());
 
+  rl_attempted_completion_function = command_completetion;
+  rl_bind_key('\t', rl_complete);
+
   // Flush after every std::cout / std:cerr
   std::cout << std::unitbuf;
   std::cerr << std::unitbuf;
 
-  char* input;
   while(true)
   {
-    input = readline("$ ");
+    char* input = readline("$ ");
 
     // Check for EOF (Ctrl+D)
     if (!input)
