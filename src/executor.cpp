@@ -5,6 +5,8 @@
 #include <sys/wait.h>
 #include <vector>
 
+bool handle_builtin(const std::vector<std::string>& tokens, const std::string& history_path);
+
 void execute_external(const std::vector<std::string>& tokens)
 {
     std::string cmd = tokens[0];
@@ -62,6 +64,11 @@ void execute_pipeline_generic(const std::vector<std::vector<std::string>>& comma
             for (int j = 0; j < 2 * (num_cmds - 1); j++)
                 close(pipefds[j]);
 
+            //Check builtin
+            if (handle_builtin(commands[i], ""))
+                exit(0);
+
+            //If not builtin
             std::string path = get_path(commands[i][0]);
             if (path.empty())
             {
